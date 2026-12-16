@@ -87,3 +87,36 @@ chain beat the clean code twice.
 A swarm miner's hashrate is per-CPU speed times copy count.
 3x per core is 3x fewer CPUs for the same hashrate, on every
 copy, forever. That is the whole design point.
+
+## The objective version
+
+Everything above is written in the terms this space usually
+uses, so here is the same thing without the frame.
+
+A nonce search is not general-purpose hashing. The prefix is
+fixed and only the nonce changes, which means most of the
+computation in a generic SHA-256 implementation is work whose
+result cannot change between attempts: the early rounds, the
+constant schedule words, the parts of the schedule that depend
+only on constants. Computing them per attempt is not rigor.
+It is waste, and it is most of what a stock CPU miner spends
+its cycles on.
+
+Bitcoin mining has the same shape. The block header is mostly
+fixed, the nonce is the variable, and midstate precomputation
+is standard practice in every serious miner. Specializing for
+a fixed prefix is not a trick that inflates the number. It is
+the correct algorithm for the problem being solved.
+
+Converted to Bitcoin terms: after midstate, a Bitcoin attempt
+costs about two SHA-256 compressions (second header block,
+then the second hash), while this search costs one. So
+70 MH/s here is roughly 35 MH/s per thread in Bitcoin units,
+against roughly 24 MH/s per thread for a good SHA-NI miner
+and 22-28 MH/s for a whole hobby PC. The gap is not the CPU.
+The gap is the software between the CPU and the search.
+
+The ceiling measured here is a hardware pipe, FP0/FP1 rotate
+throughput, not a library. That is what a number looks like
+when the only remaining work is work that can actually change
+the answer.
