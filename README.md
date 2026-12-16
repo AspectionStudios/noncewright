@@ -109,12 +109,19 @@ a fixed prefix is not a trick that inflates the number. It is
 the correct algorithm for the problem being solved.
 
 Converted to Bitcoin terms: after midstate, a Bitcoin attempt
-costs about two SHA-256 compressions (second header block,
-then the second hash), while this search costs one. So
-70 MH/s here is roughly 35 MH/s per thread in Bitcoin units,
-against roughly 24 MH/s per thread for a good SHA-NI miner
-and 22-28 MH/s for a whole hobby PC. The gap is not the CPU.
-The gap is the software between the CPU and the search.
+costs two SHA-256 compressions (second header block, then the
+second hash), while this search costs one, and the second
+compression's schedule partially collapses because its padding
+words are constants. We built that variant
+(`src/vmine-btc.zig`, genesis header, sink verified against a
+Python reference) and measured it alternating against vmine
+under load: about 0.39x the single-hash rate, extrapolating
+to roughly 27-30 MH/s per thread on a clean core, against
+roughly 24 MH/s per thread for a good SHA-NI miner and
+22-28 MH/s for a whole hobby PC. The schedule collapse alone
+was worth about +22% over the naive double compression.
+The gap is not the CPU. The gap is the software between the
+CPU and the search.
 
 The ceiling measured here is a hardware pipe, FP0/FP1 rotate
 throughput, not a library. That is what a number looks like
