@@ -1,4 +1,4 @@
-# vmine
+# noncewright
 
 A single-thread AVX-512 SHA-256 nonce miner in pure Zig.
 **~70 MH/s in one thread** on a shared AMD EPYC 9D25 (Zen 5) VM
@@ -8,7 +8,7 @@ hits and sink on every variant.
 For scale: typical cpuminer setups report roughly 22-28 MH/s for
 a whole PC, and generic AVX-512 multi-buffer SHA-256 does about
 3.5 GB/s per core, roughly 55 million 64-byte blocks a second.
-vmine beats that block rate by refusing to compute anything that
+noncewright beats that block rate by refusing to compute anything that
 cannot change.
 
 ## What it mines
@@ -51,9 +51,9 @@ shift/rotate instructions per stream, 36 across 3 streams, an
 Requires Zig 0.15.1 and an AVX-512 CPU with VPRORD.
 
 ```sh
-zig build-exe src/vmine.zig -O ReleaseFast -mcpu=native -femit-bin=vmine
-./vmine 50000000 5        # fixed-work benchmark, 5 trials
-./vmine mint <start> <n>  # print first n hit nonces from start
+zig build-exe src/noncewright.zig -O ReleaseFast -mcpu=native -femit-bin=noncewright
+./noncewright 50000000 5        # fixed-work benchmark, 5 trials
+./noncewright mint <start> <n>  # print first n hit nonces from start
 ```
 
 The sequential one-core baseline
@@ -68,14 +68,14 @@ including the failures, in [OPTIMIZATION-LOG.md](OPTIMIZATION-LOG.md).
 | version | change | result |
 |---|---|---|
 | bench | sequential baseline | 10.824 MH/s median |
-| vmine | 16-lane AVX-512 | 26.5 MH/s |
-| vmine2 | midstate + 4 streams | 27.5 vs 12.8 under contention |
-| vmine3 | VPRORD rotates | +1% |
-| vmine5 | 3-stream interleave | 59.2 MH/s |
-| vmine7 | balanced T1 tree | +1.7% |
-| vmine8 | fused schedule | 63.7 MH/s, +6.7% |
-| vmine11 | const W16..22 + mask footer | 67.3 median, 69.4 max |
-| vmine13 | C23..30 fold | 69.2 median, **70.1 max** |
+| noncewright | 16-lane AVX-512 | 26.5 MH/s |
+| noncewright2 | midstate + 4 streams | 27.5 vs 12.8 under contention |
+| noncewright3 | VPRORD rotates | +1% |
+| noncewright5 | 3-stream interleave | 59.2 MH/s |
+| noncewright7 | balanced T1 tree | +1.7% |
+| noncewright8 | fused schedule | 63.7 MH/s, +6.7% |
+| noncewright11 | const W16..22 + mask footer | 67.3 median, 69.4 max |
+| noncewright13 | C23..30 fold | 69.2 median, **70.1 max** |
 
 Failures kept in `experiments/`: full unroll (30.3 vs 57.4),
 4-round comptime step (44.7 median), split loops with peeled
@@ -113,8 +113,8 @@ costs two SHA-256 compressions (second header block, then the
 second hash), while this search costs one, and the second
 compression's schedule partially collapses because its padding
 words are constants. We built that variant
-(`src/vmine-btc.zig`, genesis header, sink verified against a
-Python reference) and measured it alternating against vmine
+(`src/noncewright-btc.zig`, genesis header, sink verified against a
+Python reference) and measured it alternating against noncewright
 under load: about 0.39x the single-hash rate, extrapolating
 to roughly 27-30 MH/s per thread on a clean core, against
 roughly 24 MH/s per thread for a good SHA-NI miner and
